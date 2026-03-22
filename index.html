@@ -4,46 +4,986 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FloatyJS 介绍</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css">
-    <script type="module" src="./floaty.js" data-theme-color="#fff" data-button-text="💬"
-        data-tooltip-text="点击这里可以打开悬浮窗哦~" data-target-link="./iframe.html" data-window-height="800px"
-        data-window-width="1000px" data-window-title="FloatyJS Window" defer></script>
+    <title>FloatyJS Host Demo</title>
+    <script type="module" src="./floaty-main.js" data-theme-color="#111827" data-button-text="AI"
+        data-tooltip-text="点击这里打开 AI 浮窗哦~" data-position="bottom-right"
+        data-close-on-outside-click="true" data-target-link="./iframe.html" data-window-height="800px"
+        data-window-width="1000px" data-window-title="FloatyJS Main" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: rgba(255, 255, 255, 0.9);
+            --surface-strong: #ffffff;
+            --border: rgba(15, 23, 42, 0.08);
+            --text: #0f172a;
+            --muted: #475569;
+            --brand: #0f172a;
+            --brand-2: #2563eb;
+            --success: #166534;
+            --danger: #b91c1c;
+            --shadow: 0 24px 50px rgba(15, 23, 42, 0.12);
+            --radius: 24px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            background:
+                radial-gradient(circle at top left, #dbeafe 0, transparent 28%),
+                radial-gradient(circle at top right, #e9d5ff 0, transparent 24%),
+                linear-gradient(180deg, #f8fbff 0%, #f8fafc 100%);
+        }
+
+        .page {
+            width: min(1520px, calc(100% - 40px));
+            margin: 0 auto;
+            padding: 28px 0 48px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .panel {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--surface);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        .hero-main {
+            padding: 28px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(37, 99, 235, 0.08);
+            color: var(--brand-2);
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 18px 0 12px;
+            font-size: clamp(34px, 4vw, 54px);
+            line-height: 1;
+        }
+
+        .hero p {
+            margin: 0;
+            max-width: 64ch;
+            color: var(--muted);
+            line-height: 1.7;
+            font-size: 16px;
+        }
+
+        .hero-points {
+            margin-top: 18px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .point {
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.04);
+            color: var(--muted);
+            line-height: 1.55;
+            font-size: 14px;
+        }
+
+        .hero-side {
+            padding: 22px;
+            display: grid;
+            gap: 14px;
+            align-content: start;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(22, 101, 52, 0.12);
+            color: var(--success);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .status-pill[data-status="waiting"] {
+            background: rgba(37, 99, 235, 0.12);
+            color: var(--brand-2);
+        }
+
+        .status-pill[data-status="error"] {
+            background: rgba(185, 28, 28, 0.12);
+            color: var(--danger);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .metric {
+            padding: 14px;
+            border-radius: 18px;
+            background: rgba(15, 23, 42, 0.04);
+        }
+
+        .metric-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            word-break: break-word;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 360px minmax(0, 1fr) 360px;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .controls,
+        .results,
+        .sandbox {
+            padding: 22px;
+        }
+
+        .section-title {
+            margin: 0 0 14px;
+            font-size: 18px;
+        }
+
+        .subtle {
+            margin: 0 0 16px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .field {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .range-wrap {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        input[type="range"] {
+            width: 100%;
+        }
+
+        .depth-badge {
+            min-width: 62px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.04);
+            margin-bottom: 10px;
+        }
+
+        .button-grid {
+            display: grid;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        button,
+        input,
+        textarea,
+        select {
+            font: inherit;
+        }
+
+        button {
+            border: none;
+            border-radius: 16px;
+            padding: 12px 14px;
+            background: var(--brand);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.2s ease;
+        }
+
+        button:hover {
+            filter: brightness(1.08);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background: #e2e8f0;
+            color: var(--text);
+        }
+
+        button.ghost {
+            background: rgba(15, 23, 42, 0.06);
+            color: var(--text);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .result-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .code-card {
+            min-height: 380px;
+            border-radius: 20px;
+            background: #0f172a;
+            color: #e2e8f0;
+            overflow: hidden;
+        }
+
+        pre {
+            margin: 0;
+            padding: 18px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .preview-shell {
+            margin-top: 16px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .preview-frame {
+            min-height: 220px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px dashed rgba(15, 23, 42, 0.14);
+            background:
+                linear-gradient(135deg, rgba(15, 23, 42, 0.06), rgba(15, 23, 42, 0.02));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-frame img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .preview-placeholder {
+            padding: 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .sandbox-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .sandbox-card {
+            padding: 18px;
+            border-radius: 20px;
+            background: rgba(15, 23, 42, 0.04);
+        }
+
+        .sandbox-card h3 {
+            margin: 0 0 10px;
+            font-size: 16px;
+        }
+
+        .sandbox-card p {
+            margin: 0 0 14px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .sandbox-form {
+            display: grid;
+            gap: 12px;
+        }
+
+        .sandbox-form input,
+        .sandbox-form textarea,
+        .sandbox-form select {
+            width: 100%;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            border-radius: 14px;
+            padding: 12px 14px;
+            background: #fff;
+            color: var(--text);
+        }
+
+        .hover-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .hover-item {
+            padding: 14px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #ffffff, #eef2ff);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            transition: transform 0.12s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+
+        .hover-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .tokens {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .token {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(37, 99, 235, 0.08);
+            color: var(--brand-2);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .event-log {
+            display: grid;
+            gap: 10px;
+            max-height: 320px;
+            overflow: auto;
+        }
+
+        .event-item {
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.04);
+        }
+
+        .event-item strong {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .event-item span {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .docs-panel {
+            padding: 28px;
+        }
+
+        .docs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .docs-header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .markdown-body {
+            color: var(--text);
+            line-height: 1.75;
+        }
+
+        .markdown-body h1,
+        .markdown-body h2,
+        .markdown-body h3,
+        .markdown-body h4 {
+            color: var(--text);
+            line-height: 1.3;
+        }
+
+        .markdown-body pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 18px;
+        }
+
+        .markdown-body code {
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+            font-family: Consolas, monospace;
+            font-size: 12px;
+        }
+
+        .markdown-body pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        @media (max-width: 1240px) {
+            .hero,
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page {
+                width: min(100%, calc(100% - 28px));
+            }
+        }
+    </style>
 </head>
 
 <body>
-    <!-- 容器，用于渲染 Markdown 内容 -->
-    <div id="content" class="markdown-body"></div>
+    <div class="page">
+        <section class="hero">
+            <div class="panel hero-main">
+                <div class="eyebrow">FloatyJS Host Demo</div>
+                <h1>宿主页演示台</h1>
+                <p>
+                    这个页面既是 FloatyJS 的宿主页示例，也是一个交互沙箱。你可以在右下角打开从页浮窗，
+                    同时在这里主动调用 <code>FloatyMain</code> 的上下文采集和截图能力，还能继续在页面下方查看 README 文档。
+                </p>
+                <div class="hero-points">
+                    <div class="point">用左侧控制台直接调用主端 API，验证主端本身的行为。</div>
+                    <div class="point">在右侧沙箱里聚焦、输入、悬停不同组件，再去从页或主端抓上下文。</div>
+                    <div class="point">页面底部保留 README 渲染，首页仍然兼具文档入口作用。</div>
+                </div>
+            </div>
+            <div class="panel hero-side">
+                <div class="status-pill" id="hostStatus" data-status="waiting">等待 FloatyMain 初始化</div>
+                <div class="status-grid">
+                    <div class="metric">
+                        <span class="metric-label">Main Version</span>
+                        <span class="metric-value" id="mainVersion">-</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Window State</span>
+                        <span class="metric-value" id="windowState">-</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Position</span>
+                        <span class="metric-value" id="mainPosition">-</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Pointer Tracked</span>
+                        <span class="metric-value" id="pointerTracked">-</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid">
+            <aside class="panel controls">
+                <h2 class="section-title">主端控制台</h2>
+                <p class="subtle">
+                    这些按钮直接调用 <code>window.FloatyMain</code>，让你在宿主页就能验证浮窗控制、上下文采集和截图接口。
+                </p>
+
+                <div class="field">
+                    <label for="depthRange">DOM 深度</label>
+                    <div class="range-wrap">
+                        <input id="depthRange" type="range" min="1" max="12" step="1" value="5">
+                        <div class="depth-badge" id="depthValue">5 层</div>
+                    </div>
+                </div>
+
+                <label class="check-row">
+                    <input id="includePointer" type="checkbox" checked>
+                    <span>截图时叠加模拟鼠标指针</span>
+                </label>
+
+                <label class="check-row">
+                    <input id="fullPage" type="checkbox">
+                    <span>截取整个页面</span>
+                </label>
+
+                <div class="button-grid">
+                    <button id="openBtn">打开从页浮窗</button>
+                    <button class="secondary" id="closeBtn">关闭从页浮窗</button>
+                    <button class="secondary" id="toggleBtn">切换浮窗</button>
+                    <button class="secondary" id="syncBtn">向从页同步页面文本</button>
+                    <button class="secondary" id="focusBtn">获取主页面焦点上下文</button>
+                    <button class="secondary" id="pointerBtn">获取主页面鼠标上下文</button>
+                    <button class="secondary" id="interactionBtn">获取组合上下文</button>
+                    <button class="secondary" id="shotBtn">获取主页面截图</button>
+                    <button class="secondary" id="snapshotBtn">获取 AI Snapshot</button>
+                </div>
+            </aside>
+
+            <main class="panel results">
+                <div class="results-header">
+                    <div>
+                        <h2 class="section-title">主端结果面板</h2>
+                        <div class="result-meta">
+                            <span id="resultTitle">等待调用</span>
+                            <span id="resultTime">-</span>
+                        </div>
+                    </div>
+                    <div class="button-row">
+                        <button class="ghost" id="copyJsonBtn">复制 JSON</button>
+                        <button class="ghost" id="clearBtn">清空</button>
+                    </div>
+                </div>
+
+                <div class="code-card">
+                    <pre id="output">{
+  "message": "点击左侧按钮开始演示主端能力"
+}</pre>
+                </div>
+
+                <div class="preview-shell">
+                    <h3 class="section-title">宿主页截图预览</h3>
+                    <div class="preview-frame">
+                        <div class="preview-placeholder" id="previewPlaceholder">
+                            这里会显示主页面截图预览。
+                            <br>
+                            你可以先在沙箱区里制造 hover、focus 和滚动，再回来截图。
+                        </div>
+                        <img id="preview" alt="Host screenshot preview" hidden>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="panel sandbox">
+                <h2 class="section-title">交互沙箱</h2>
+                <p class="subtle">
+                    这里专门放了一些适合观察 focus / hover / text / screenshot 的组件，方便配合从页和主页能力一起验证。
+                </p>
+
+                <div class="sandbox-grid">
+                    <div class="sandbox-card">
+                        <h3>表单焦点区</h3>
+                        <p>先点击输入框或选择器，再去获取焦点上下文。</p>
+                        <div class="sandbox-form">
+                            <input type="text" value="这是一个可聚焦的输入框" placeholder="在这里输入一些内容">
+                            <textarea rows="4">这里是多行输入区域，适合测试焦点元素、value 与祖先链。</textarea>
+                            <select>
+                                <option>普通选项 A</option>
+                                <option>普通选项 B</option>
+                                <option>普通选项 C</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="sandbox-card">
+                        <h3>悬停卡片区</h3>
+                        <p>把鼠标停在任一卡片上，再抓取鼠标上下文或 AI Snapshot。</p>
+                        <div class="hover-grid">
+                            <div class="hover-item">
+                                <strong>Pricing Card</strong>
+                                <div>Hover 我可以观察卡片层级</div>
+                            </div>
+                            <div class="hover-item">
+                                <strong>Feature Card</strong>
+                                <div>Hover 我可以观察文本和 rect</div>
+                            </div>
+                            <div class="hover-item">
+                                <strong>Status Card</strong>
+                                <div>我适合配合 screenshot 做验证</div>
+                            </div>
+                            <div class="hover-item">
+                                <strong>CTA Card</strong>
+                                <div>Hover 后再回到从页点按钮</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sandbox-card">
+                        <h3>语义 Token 区</h3>
+                        <p>这里放了很多小型可 hover 的元素，适合测试浅层与深层祖先链区别。</p>
+                        <div class="tokens">
+                            <span class="token">AI Agent</span>
+                            <span class="token">Context</span>
+                            <span class="token">Screenshot</span>
+                            <span class="token">DOM Chain</span>
+                            <span class="token">Hover</span>
+                            <span class="token">Focus</span>
+                            <span class="token">Prompting</span>
+                            <span class="token">Automation</span>
+                        </div>
+                    </div>
+
+                    <div class="sandbox-card">
+                        <h3>事件日志</h3>
+                        <div class="event-log" id="eventLog">
+                            <div class="event-item">
+                                <strong>Ready</strong>
+                                <span>等待主端动作日志写入。</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <section class="panel docs-panel" id="docs">
+            <div class="docs-header">
+                <div>
+                    <h2 class="section-title" style="margin-bottom: 6px;">README 文档</h2>
+                    <p>这里继续保留 <code>README.md</code> 的在线渲染结果。</p>
+                </div>
+                <div class="button-row">
+                    <button class="ghost" id="scrollTopBtn">回到顶部</button>
+                </div>
+            </div>
+            <div id="content" class="markdown-body"></div>
+        </section>
+    </div>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
-            // 初始化 markdown-it
-            const md = window.markdownit({
-                html: true,        // 允许 HTML 标签
-                linkify: true,     // 自动将 URL 转换为链接
-                typographer: true  // 启用一些美化功能
+            const output = document.getElementById("output");
+            const preview = document.getElementById("preview");
+            const previewPlaceholder = document.getElementById("previewPlaceholder");
+            const eventLog = document.getElementById("eventLog");
+            const hostStatus = document.getElementById("hostStatus");
+            const mainVersion = document.getElementById("mainVersion");
+            const windowState = document.getElementById("windowState");
+            const mainPosition = document.getElementById("mainPosition");
+            const pointerTracked = document.getElementById("pointerTracked");
+            const depthRange = document.getElementById("depthRange");
+            const depthValue = document.getElementById("depthValue");
+            const includePointer = document.getElementById("includePointer");
+            const fullPage = document.getElementById("fullPage");
+            const resultTitle = document.getElementById("resultTitle");
+            const resultTime = document.getElementById("resultTime");
+
+            const state = {
+                lastJson: null,
+            };
+
+            function setStatus(status, text) {
+                hostStatus.dataset.status = status;
+                hostStatus.textContent = text;
+            }
+
+            function nowLabel() {
+                return new Date().toLocaleTimeString();
+            }
+
+            function currentDepth() {
+                return Number(depthRange.value);
+            }
+
+            function screenshotOptions() {
+                return {
+                    includePointer: includePointer.checked,
+                    fullPage: fullPage.checked,
+                };
+            }
+
+            function updateDepthLabel() {
+                depthValue.textContent = `${currentDepth()} 层`;
+            }
+
+            function appendEvent(title, detail) {
+                const item = document.createElement("div");
+                item.className = "event-item";
+                item.innerHTML = `
+                    <strong>${title}</strong>
+                    <span>${detail}</span>
+                `;
+                eventLog.prepend(item);
+            }
+
+            function renderJson(title, data, options = {}) {
+                state.lastJson = data;
+                resultTitle.textContent = title;
+                resultTime.textContent = `更新于 ${nowLabel()}`;
+
+                const rendered = options.compactDataUrl
+                    ? JSON.stringify(
+                        {
+                            ...data,
+                            dataUrl: data?.dataUrl
+                                ? `data-url(${data.dataUrl.length} chars)`
+                                : data?.dataUrl,
+                            screenshot: data?.screenshot?.dataUrl
+                                ? {
+                                    ...data.screenshot,
+                                    dataUrl: `data-url(${data.screenshot.dataUrl.length} chars)`,
+                                }
+                                : data?.screenshot,
+                        },
+                        null,
+                        2,
+                    )
+                    : JSON.stringify(data, null, 2);
+
+                output.textContent = rendered;
+            }
+
+            function renderScreenshot(data) {
+                if (!data || !data.dataUrl) {
+                    preview.hidden = true;
+                    previewPlaceholder.hidden = false;
+                    return;
+                }
+
+                preview.src = data.dataUrl;
+                preview.hidden = false;
+                previewPlaceholder.hidden = true;
+            }
+
+            function refreshState() {
+                if (!window.FloatyMain) {
+                    return;
+                }
+
+                const hostState = window.FloatyMain.getState();
+                mainVersion.textContent = window.FloatyMain.version || "-";
+                windowState.textContent = hostState.visible ? "Open" : "Closed";
+                mainPosition.textContent = hostState.position || "-";
+                pointerTracked.textContent = hostState.pointerTracked ? "Yes" : "No";
+            }
+
+            async function runAction(title, runner, options = {}) {
+                try {
+                    setStatus("waiting", "执行中...");
+                    const result = await runner();
+                    renderJson(title, result, options);
+
+                    if (result?.dataUrl) {
+                        renderScreenshot(result);
+                    } else if (result?.screenshot?.dataUrl) {
+                        renderScreenshot(result.screenshot);
+                    } else {
+                        renderScreenshot(null);
+                    }
+
+                    appendEvent(title, `成功完成，时间 ${nowLabel()}`);
+                    setStatus("connected", "FloatyMain 已就绪");
+                    refreshState();
+                    return result;
+                } catch (error) {
+                    renderScreenshot(null);
+                    renderJson("Error", {
+                        message: error.message,
+                    });
+                    appendEvent(title, `失败: ${error.message}`);
+                    setStatus("error", "执行失败");
+                    throw error;
+                }
+            }
+
+            updateDepthLabel();
+            depthRange.addEventListener("input", updateDepthLabel);
+
+            if (!window.FloatyMain) {
+                setStatus("error", "FloatyMain 未初始化");
+                output.textContent = JSON.stringify({
+                    message: "FloatyMain 没有成功挂到 window 上，请检查 floaty-main.js 是否加载成功。",
+                }, null, 2);
+                return;
+            }
+
+            setStatus("connected", "FloatyMain 已就绪");
+            refreshState();
+            appendEvent("Ready", "宿主页演示台初始化完成");
+
+            document.getElementById("openBtn").addEventListener("click", async () => {
+                await runAction("Open Floaty Window", async () => {
+                    window.FloatyMain.open();
+                    refreshState();
+                    return window.FloatyMain.getState();
+                });
             });
 
-            // 获取 README.md 内容
-            fetch('./README.md')
-                .then(response => {
+            document.getElementById("closeBtn").addEventListener("click", async () => {
+                await runAction("Close Floaty Window", async () => {
+                    window.FloatyMain.close();
+                    refreshState();
+                    return window.FloatyMain.getState();
+                });
+            });
+
+            document.getElementById("toggleBtn").addEventListener("click", async () => {
+                await runAction("Toggle Floaty Window", async () => {
+                    window.FloatyMain.toggle();
+                    refreshState();
+                    return window.FloatyMain.getState();
+                });
+            });
+
+            document.getElementById("syncBtn").addEventListener("click", async () => {
+                await runAction("Sync Page Text To Slave", async () => {
+                    window.FloatyMain.syncPageText();
+                    return {
+                        message: "已向从页发送 page:text 事件",
+                        state: window.FloatyMain.getState(),
+                    };
+                });
+            });
+
+            document.getElementById("focusBtn").addEventListener("click", async () => {
+                await runAction("Host Focus Context", () => window.FloatyMain.getFocusContext({
+                    depth: currentDepth(),
+                }));
+            });
+
+            document.getElementById("pointerBtn").addEventListener("click", async () => {
+                await runAction("Host Pointer Context", () => window.FloatyMain.getPointerContext({
+                    depth: currentDepth(),
+                }));
+            });
+
+            document.getElementById("interactionBtn").addEventListener("click", async () => {
+                await runAction(
+                    "Host Interaction Context",
+                    () => window.FloatyMain.getInteractionContext({
+                        depth: currentDepth(),
+                    }),
+                );
+            });
+
+            document.getElementById("shotBtn").addEventListener("click", async () => {
+                await runAction(
+                    "Host Screenshot",
+                    () => window.FloatyMain.captureScreenshot(screenshotOptions()),
+                    { compactDataUrl: true },
+                );
+            });
+
+            document.getElementById("snapshotBtn").addEventListener("click", async () => {
+                await runAction(
+                    "Host AI Snapshot",
+                    () => window.FloatyMain.getAISnapshot({
+                        depth: currentDepth(),
+                        includeScreenshot: true,
+                        screenshot: screenshotOptions(),
+                    }),
+                    { compactDataUrl: true },
+                );
+            });
+
+            document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+                if (!state.lastJson) {
+                    appendEvent("Copy JSON", "当前没有可复制的数据");
+                    return;
+                }
+
+                await navigator.clipboard.writeText(JSON.stringify(state.lastJson, null, 2));
+                appendEvent("Copy JSON", "已复制当前 JSON 到剪贴板");
+            });
+
+            document.getElementById("clearBtn").addEventListener("click", () => {
+                state.lastJson = null;
+                resultTitle.textContent = "等待调用";
+                resultTime.textContent = "-";
+                output.textContent = JSON.stringify({
+                    message: "结果已清空，继续点击左侧按钮重新演示。",
+                }, null, 2);
+                renderScreenshot(null);
+                appendEvent("Clear", "已清空结果面板");
+            });
+
+            document.getElementById("scrollTopBtn").addEventListener("click", () => {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+
+            const md = window.markdownit({
+                html: true,
+                linkify: true,
+                typographer: true,
+            });
+
+            fetch("./README.md")
+                .then((response) => {
                     if (!response.ok) {
-                        throw new Error('无法获取 README.md 文件: ' + response.statusText);
+                        throw new Error(`无法获取 README.md 文件: ${response.statusText}`);
                     }
                     return response.text();
                 })
-                .then(markdown => {
-                    // 将 Markdown 转换为 HTML
+                .then((markdown) => {
                     const result = md.render(markdown);
-                    // 将结果插入到页面中
-                    const contentDiv = document.getElementById('content');
-                    contentDiv.innerHTML = result;
+                    document.getElementById("content").innerHTML = result;
                 })
-                .catch(error => {
-                    console.error('获取或渲染 Markdown 时出错:', error);
-                    const contentDiv = document.getElementById('content');
-                    contentDiv.innerHTML = `<p style="color: red;">无法加载内容: ${error.message}</p>`;
+                .catch((error) => {
+                    console.error("获取或渲染 Markdown 时出错:", error);
+                    document.getElementById("content").innerHTML =
+                        `<p style="color: #b91c1c;">无法加载 README: ${error.message}</p>`;
                 });
         });
     </script>
