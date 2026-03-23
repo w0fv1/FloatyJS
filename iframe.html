@@ -707,7 +707,7 @@
             window.FloatySlave.on("page:text", (payload) => {
                 appendEvent(
                     "page:text",
-                    `收到主页面文本事件，文本长度 ${payload?.text?.length || 0}`,
+                    `收到主页面文本事件，文本长度 ${payload?.text?.length || 0}，pageInfo ${payload?.pageInfo ? "已提供" : "为空"}`,
                 );
             });
 

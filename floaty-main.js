@@ -145,6 +145,33 @@ function trimText(value, maxLength = 240) {
         : normalizedValue;
 }
 
+function cloneSerializableValue(value) {
+    if (typeof structuredClone === "function") {
+        return structuredClone(value);
+    }
+
+    return JSON.parse(JSON.stringify(value));
+}
+
+function normalizePageInfo(value) {
+    if (value === undefined || value === null) {
+        return null;
+    }
+
+    if (typeof value === "string") {
+        const normalizedValue = value.trim();
+        return normalizedValue || null;
+    }
+
+    try {
+        return cloneSerializableValue(value);
+    } catch {
+        throw new Error(
+            "pageInfo must be a structured-cloneable value such as a string, number, boolean, array, or plain object.",
+        );
+    }
+}
+
 function getElementAttributes(element) {
     const safeAttributeNames = [
         "id",
@@ -515,6 +542,7 @@ function drawPointer(canvas, pointer, { fullPage = false } = {}) {
 class FloatyMainController {
     constructor(options) {
         this.options = options;
+        this.pageInfo = normalizePageInfo(options.pageInfo);
         this.visible = false;
         this.iframeReady = false;
         this.pendingMessages = [];
@@ -778,10 +806,7 @@ class FloatyMainController {
     async resolveRequest(action, payload) {
         switch (action) {
             case "page:getText":
-                return {
-                    text: getAllTextContent(),
-                    page: getPageMetadata(),
-                };
+                return this.buildPageTextPayload();
             case "page:getFocusContext":
                 return this.getFocusContext(payload);
             case "page:getPointerContext":
@@ -795,6 +820,14 @@ class FloatyMainController {
             default:
                 throw new Error(`Unsupported action: ${action}`);
         }
+    }
+
+    buildPageTextPayload() {
+        return {
+            text: getAllTextContent(),
+            page: getPageMetadata(),
+            pageInfo: this.getPageInfo(),
+        };
     }
 
     getFocusContext(payload = {}) {
@@ -913,8 +946,9 @@ class FloatyMainController {
         const includeScreenshot = Boolean(payload.includeScreenshot);
         const interaction = this.getInteractionContext({ depth });
         const snapshot = {
-            text: getAllTextContent(),
             ...interaction,
+            text: getAllTextContent(),
+            pageInfo: this.getPageInfo(),
         };
 
         if (includeScreenshot) {
@@ -938,10 +972,16 @@ class FloatyMainController {
     }
 
     syncPageText() {
-        return this.sendEventToSlave("page:text", {
-            text: getAllTextContent(),
-            page: getPageMetadata(),
-        });
+        return this.sendEventToSlave("page:text", this.buildPageTextPayload());
+    }
+
+    setPageInfo(value) {
+        this.pageInfo = normalizePageInfo(value);
+        return this.getPageInfo();
+    }
+
+    getPageInfo() {
+        return this.pageInfo === null ? null : cloneSerializableValue(this.pageInfo);
     }
 
     showTooltip() {
@@ -978,6 +1018,7 @@ class FloatyMainController {
             dark: this.options.dark,
             targetLink: this.options.targetLink,
             pointerTracked: Boolean(this.lastPointer),
+            hasPageInfo: this.pageInfo !== null,
         };
     }
 
@@ -1004,6 +1045,8 @@ class FloatyMainController {
             close: () => this.close(),
             toggle: () => this.toggle(),
             syncPageText: () => this.syncPageText(),
+            setPageInfo: (value) => this.setPageInfo(value),
+            getPageInfo: () => this.getPageInfo(),
             sendEvent: (action, payload) => this.sendEventToSlave(action, payload),
             getState: () => this.getState(),
             getFocusContext: (options) => this.getFocusContext(options),
@@ -1037,6 +1080,7 @@ function buildOptionsFromScript() {
         position: normalizePosition(getConfigValue("position", DEFAULT_POSITION)),
         dark: getBooleanConfigValue("dark", false),
         closeOnOutsideClick: getBooleanConfigValue("close-on-outside-click", true),
+        pageInfo: getConfigValue("page-info", null),
         screenshotLibraryUrl: getConfigValue(
             "screenshot-library-url",
             DEFAULT_SCREENSHOT_LIBRARY_URL,

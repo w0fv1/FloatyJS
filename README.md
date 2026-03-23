@@ -48,6 +48,7 @@ FloatyJS 现在是一个基于原生 JavaScript 的主从式浮窗工具。
   data-position="bottom-right"
   data-dark="false"
   data-close-on-outside-click="true"
+  data-page-info="这是一个电商商品详情页，当前用户已登录，默认展示标准版套餐。"
   defer
 ></script>
 ```
@@ -88,6 +89,8 @@ window.FloatySlave
   是否启用暗色浮窗
 - `data-close-on-outside-click`
   点击浮窗外部时是否关闭，默认 `true`
+- `data-page-info`
+  预先提供给从页的页面补充信息或描述，会在 `getPageText()` / `page:text` 中返回
 - `data-screenshot-library-url`
   截图库地址，默认使用 `html2canvas`
 
@@ -106,6 +109,8 @@ window.floaty
 window.FloatyMain.open();
 window.FloatyMain.close();
 window.FloatyMain.toggle();
+window.FloatyMain.setPageInfo("这是一个订单确认页，价格单位为人民币。");
+window.FloatyMain.getPageInfo();
 window.FloatyMain.syncPageText();
 window.FloatyMain.sendEvent("custom:event", { hello: "world" });
 window.FloatyMain.getFocusContext({ depth: 5 });
@@ -143,11 +148,25 @@ await window.FloatySlave.getAISnapshot({
 });
 ```
 
+`getPageText()` 返回示例：
+
+```json
+{
+  "text": "页面纯文本...",
+  "page": {
+    "title": "Demo",
+    "url": "http://localhost:8000/index.html"
+  },
+  "pageInfo": "这是一个商品详情页，用户当前正在比较不同套餐。"
+}
+```
+
 从页也支持监听宿主发来的事件：
 
 ```javascript
 const off = window.FloatySlave.on("page:text", (payload) => {
   console.log(payload.text);
+  console.log(payload.pageInfo);
 });
 ```
 
@@ -255,7 +274,7 @@ const snapshot = await window.FloatySlave.getAISnapshot({
 });
 ```
 
-这通常是最适合 AI 调用的一种方式。
+这通常是最适合 AI 调用的一种方式。若主页面提前设置了 `pageInfo`，它也会一并出现在返回结果里。
 
 ## 消息格式
 
