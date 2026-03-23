@@ -103,6 +103,30 @@ function resolveOrigin(url, base = window.location.href) {
     return resolveUrl(url, base)?.origin || null;
 }
 
+function isLikelySvgMarkup(value) {
+    return typeof value === "string" && value.trim().startsWith("<svg");
+}
+
+function createButtonIconElement(buttonIcon) {
+    const normalizedButtonIcon = String(buttonIcon || "").trim();
+
+    if (!normalizedButtonIcon) {
+        return null;
+    }
+
+    const iconElement = document.createElement("span");
+    iconElement.className = "floaty-main-button-icon";
+    iconElement.setAttribute("aria-hidden", "true");
+
+    if (isLikelySvgMarkup(normalizedButtonIcon)) {
+        iconElement.innerHTML = normalizedButtonIcon;
+        return iconElement;
+    }
+
+    iconElement.textContent = normalizedButtonIcon;
+    return iconElement;
+}
+
 function createEnvelope({
     source,
     target,
@@ -392,34 +416,67 @@ function injectStyles() {
         }
 
         .floaty-main-button-trigger {
-            padding: 10px 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 58px;
+            min-height: 58px;
+            padding: 0 20px;
             border: none;
             border-radius: 999px;
             background: var(--floaty-button-color);
             color: #ffffff;
             cursor: pointer;
-            font-size: 14px;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
-            transition: transform 0.12s ease, filter 0.2s ease;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+            transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease;
         }
 
         .floaty-main-button-trigger:hover {
             filter: brightness(1.08);
+            box-shadow: 0 22px 44px rgba(15, 23, 42, 0.3);
         }
 
         .floaty-main-button-trigger:active {
             transform: scale(0.96);
         }
 
+        .floaty-main-button-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            flex: 0 0 auto;
+        }
+
+        .floaty-main-button-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            fill: currentColor;
+        }
+
+        .floaty-main-button-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
         .floaty-main-window {
             position: fixed;
             z-index: 2147483644;
             display: none;
-            width: min(var(--floaty-window-width, 520px), calc(100vw - 40px));
-            height: min(var(--floaty-window-height, 420px), calc(100vh - 40px));
+            width: var(--floaty-window-width, 520px);
+            max-width: calc(100vw - 32px);
+            height: var(--floaty-window-height, 420px);
+            max-height: calc(100vh - 32px);
             background: var(--floaty-window-background);
             color: var(--floaty-window-foreground);
-            border-radius: 16px;
+            border-radius: 24px;
             overflow: hidden;
             box-shadow: var(--floaty-window-shadow);
             border: 1px solid var(--floaty-window-border-color);
@@ -432,12 +489,12 @@ function injectStyles() {
 
         .floaty-main-window[data-position="bottom-right"] {
             right: var(--floaty-window-offset);
-            bottom: var(--floaty-window-gap);
+            bottom: calc(var(--floaty-window-gap) + 8px);
         }
 
         .floaty-main-window[data-position="bottom-left"] {
             left: var(--floaty-window-offset);
-            bottom: var(--floaty-window-gap);
+            bottom: calc(var(--floaty-window-gap) + 8px);
         }
 
         .floaty-main-window[data-position="top-right"] {
@@ -455,7 +512,7 @@ function injectStyles() {
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 12px 16px;
+            padding: 14px 18px;
             background: var(--floaty-window-toolbar-background);
             border-bottom: 1px solid var(--floaty-window-border-color);
         }
@@ -485,6 +542,21 @@ function injectStyles() {
             border: none;
             background: #ffffff;
             flex: 1;
+        }
+
+        @media (max-width: 768px) {
+            .floaty-main-button-trigger {
+                min-width: 54px;
+                min-height: 54px;
+                padding: 0 18px;
+                font-size: 14px;
+            }
+
+            .floaty-main-window {
+                max-width: calc(100vw - 20px);
+                max-height: calc(100vh - 20px);
+                border-radius: 20px;
+            }
         }
     `;
     document.head.appendChild(styleElement);
@@ -595,7 +667,16 @@ class FloatyMainController {
         this.button = document.createElement("button");
         this.button.type = "button";
         this.button.className = "floaty-main-button-trigger";
-        this.button.textContent = this.options.buttonText;
+        const buttonIcon = createButtonIconElement(this.options.buttonIcon);
+        if (buttonIcon) {
+            this.button.appendChild(buttonIcon);
+        }
+        if (this.options.buttonText) {
+            this.buttonLabel = document.createElement("span");
+            this.buttonLabel.className = "floaty-main-button-label";
+            this.buttonLabel.textContent = this.options.buttonText;
+            this.button.appendChild(this.buttonLabel);
+        }
 
         this.windowElement = document.createElement("div");
         this.windowElement.className = "floaty-main-window";
@@ -1071,6 +1152,7 @@ function buildOptionsFromScript() {
     return {
         themeColor: getConfigValue("theme-color", "#111827"),
         buttonText: getConfigValue("button-text", "💬"),
+        buttonIcon: getConfigValue("button-icon", ""),
         tooltipText: getConfigValue("tooltip-text", "点击这里打开悬浮窗口"),
         windowWidth: getConfigValue("window-width", "520px"),
         windowHeight: getConfigValue("window-height", "420px"),
