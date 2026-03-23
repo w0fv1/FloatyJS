@@ -341,6 +341,8 @@ function injectStyles() {
             --floaty-window-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
             --floaty-window-offset: 20px;
             --floaty-window-gap: 88px;
+            --floaty-viewport-width: 100vw;
+            --floaty-viewport-height: 100vh;
             all: initial;
             font-family: Arial, sans-serif;
         }
@@ -365,6 +367,13 @@ function injectStyles() {
             z-index: 2147483645;
             display: flex;
             align-items: center;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+
+        .floaty-main-button[data-hidden="true"] {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px) scale(0.96);
         }
 
         .floaty-main-button[data-position="bottom-right"] {
@@ -471,9 +480,9 @@ function injectStyles() {
             z-index: 2147483644;
             display: none;
             width: var(--floaty-window-width, 520px);
-            max-width: calc(100vw - 32px);
+            max-width: calc(var(--floaty-viewport-width, 100vw) - 16px);
             height: var(--floaty-window-height, 420px);
-            max-height: calc(100vh - 32px);
+            max-height: calc(var(--floaty-viewport-height, 100vh) - 16px);
             background: var(--floaty-window-background);
             color: var(--floaty-window-foreground);
             border-radius: 24px;
@@ -495,6 +504,14 @@ function injectStyles() {
         .floaty-main-window[data-position="bottom-left"] {
             left: var(--floaty-window-offset);
             bottom: calc(var(--floaty-window-gap) + 8px);
+        }
+
+        .floaty-main-window[data-visible="true"][data-position="bottom-right"] {
+            bottom: var(--floaty-window-offset);
+        }
+
+        .floaty-main-window[data-visible="true"][data-position="bottom-left"] {
+            bottom: var(--floaty-window-offset);
         }
 
         .floaty-main-window[data-position="top-right"] {
@@ -553,8 +570,8 @@ function injectStyles() {
             }
 
             .floaty-main-window {
-                max-width: calc(100vw - 20px);
-                max-height: calc(100vh - 20px);
+                max-width: calc(var(--floaty-viewport-width, 100vw) - 12px);
+                max-height: calc(var(--floaty-viewport-height, 100vh) - 12px);
                 border-radius: 20px;
             }
         }
@@ -628,6 +645,7 @@ class FloatyMainController {
         this.boundToggle = this.toggle.bind(this);
         this.boundClose = this.close.bind(this);
         this.boundHandleIframeLoad = this.handleIframeLoad.bind(this);
+        this.boundHandleViewportChange = this.handleViewportChange.bind(this);
         this.initialize();
     }
 
@@ -647,6 +665,7 @@ class FloatyMainController {
         this.root.style.setProperty("--floaty-button-color", this.options.themeColor);
         this.root.style.setProperty("--floaty-window-width", this.options.windowWidth);
         this.root.style.setProperty("--floaty-window-height", this.options.windowHeight);
+        this.updateViewportMetrics();
 
         if (this.options.windowThemeColor) {
             this.root.style.setProperty(
@@ -659,6 +678,7 @@ class FloatyMainController {
         this.buttonContainer.className = "floaty-main-button";
         this.buttonContainer.dataset.position = this.options.position;
         this.buttonContainer.dataset.showTooltip = "false";
+        this.buttonContainer.dataset.hidden = "false";
 
         this.tooltip = document.createElement("div");
         this.tooltip.className = "floaty-main-tooltip";
@@ -713,6 +733,9 @@ class FloatyMainController {
         this.closeButton.addEventListener("click", this.boundClose);
         this.iframe.addEventListener("load", this.boundHandleIframeLoad);
         window.addEventListener("message", this.boundHandleMessage);
+        window.addEventListener("resize", this.boundHandleViewportChange);
+        window.visualViewport?.addEventListener("resize", this.boundHandleViewportChange);
+        window.visualViewport?.addEventListener("scroll", this.boundHandleViewportChange);
         document.addEventListener("mousemove", this.boundHandlePointerMove, true);
         document.addEventListener("focusin", this.boundHandleFocusIn, true);
         document.addEventListener(
@@ -727,6 +750,9 @@ class FloatyMainController {
         this.closeButton.removeEventListener("click", this.boundClose);
         this.iframe.removeEventListener("load", this.boundHandleIframeLoad);
         window.removeEventListener("message", this.boundHandleMessage);
+        window.removeEventListener("resize", this.boundHandleViewportChange);
+        window.visualViewport?.removeEventListener("resize", this.boundHandleViewportChange);
+        window.visualViewport?.removeEventListener("scroll", this.boundHandleViewportChange);
         document.removeEventListener("mousemove", this.boundHandlePointerMove, true);
         document.removeEventListener("focusin", this.boundHandleFocusIn, true);
         document.removeEventListener(
@@ -753,6 +779,78 @@ class FloatyMainController {
 
     getIframeWindow() {
         return this.iframe?.contentWindow || null;
+    }
+
+    getViewportMetrics() {
+        const viewport = window.visualViewport;
+        return {
+            width: Math.round(viewport?.width || window.innerWidth || 0),
+            height: Math.round(viewport?.height || window.innerHeight || 0),
+        };
+    }
+
+    updateViewportMetrics() {
+        if (!this.root) {
+            return;
+        }
+        const viewport = this.getViewportMetrics();
+        this.root.style.setProperty("--floaty-viewport-width", `${viewport.width}px`);
+        this.root.style.setProperty("--floaty-viewport-height", `${viewport.height}px`);
+    }
+
+    handleViewportChange() {
+        this.updateViewportMetrics();
+    }
+
+    syncButtonVisibility() {
+        if (!this.buttonContainer) {
+            return;
+        }
+        this.buttonContainer.dataset.hidden = this.visible ? "true" : "false";
+    }
+
+    getAllowedIframePathname() {
+        return resolveUrl(this.options.targetLink)?.pathname || null;
+    }
+
+    getIframeLocationHref() {
+        try {
+            const iframeWindow = this.getIframeWindow();
+            return iframeWindow?.location?.href || null;
+        } catch {
+            return null;
+        }
+    }
+
+    shouldProxyIframeNavigation(locationHref) {
+        if (!locationHref) {
+            return false;
+        }
+        const allowedPathname = this.getAllowedIframePathname();
+        const nextUrl = resolveUrl(locationHref);
+        if (!allowedPathname || !nextUrl) {
+            return false;
+        }
+        return nextUrl.origin === window.location.origin
+            && nextUrl.pathname !== allowedPathname;
+    }
+
+    proxyNavigationToHost(locationHref) {
+        if (!locationHref) {
+            return false;
+        }
+        window.location.assign(locationHref);
+        return true;
+    }
+
+    resetIframeToAssistant() {
+        if (!this.iframe) {
+            return;
+        }
+        const assistantUrl = this.buildIframeUrl();
+        if (this.iframe.src !== assistantUrl) {
+            this.iframe.src = assistantUrl;
+        }
     }
 
     postMessage(message, { queueUntilReady = false } = {}) {
@@ -784,6 +882,11 @@ class FloatyMainController {
 
     handleIframeLoad() {
         this.iframeReady = false;
+        const currentLocationHref = this.getIframeLocationHref();
+        if (this.shouldProxyIframeNavigation(currentLocationHref)) {
+            this.resetIframeToAssistant();
+            this.proxyNavigationToHost(currentLocationHref);
+        }
     }
 
     handlePointerMove(event) {
@@ -834,6 +937,17 @@ class FloatyMainController {
         }
 
         if (event.source !== iframeWindow || event.origin !== targetOrigin) {
+            return;
+        }
+
+        if (event.data?.type === "nfirco-assistant:navigate") {
+            const targetUrl = typeof event.data?.payload?.url === "string"
+                ? event.data.payload.url
+                : "";
+            if (targetUrl) {
+                this.close();
+                this.proxyNavigationToHost(targetUrl);
+            }
             return;
         }
 
@@ -1077,6 +1191,8 @@ class FloatyMainController {
     open() {
         this.visible = true;
         this.windowElement.dataset.visible = "true";
+        this.syncButtonVisibility();
+        this.updateViewportMetrics();
         this.syncPageText();
         return true;
     }
@@ -1084,6 +1200,7 @@ class FloatyMainController {
     close() {
         this.visible = false;
         this.windowElement.dataset.visible = "false";
+        this.syncButtonVisibility();
         return false;
     }
 
