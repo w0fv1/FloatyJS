@@ -72,6 +72,7 @@ iframe 页面添加：
 - `data-window-height`：浮窗高度
 - `data-window-title`：浮窗标题
 - `data-target-link`：iframe 地址
+- `data-load-on-open`：设为 `true` 时，首次打开浮窗才加载 iframe 页面
 - `data-position`：按钮位置，支持 `bottom-right`、`bottom-left`、`top-right`、`top-left`
 - `data-dark`：是否启用暗色浮窗
 - `data-close-on-outside-click`：点击外部是否关闭

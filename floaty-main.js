@@ -718,7 +718,10 @@ class FloatyMainController {
 
         this.iframe = document.createElement("iframe");
         this.iframe.className = "floaty-main-frame";
-        this.iframe.src = this.buildIframeUrl();
+        this.iframe.title = this.options.windowTitle;
+        if (!this.options.loadOnOpen) {
+            this.iframe.src = this.buildIframeUrl();
+        }
         this.iframe.setAttribute("allow", "clipboard-read; clipboard-write");
 
         this.toolbar.append(this.titleElement, this.closeButton);
@@ -1189,6 +1192,9 @@ class FloatyMainController {
     }
 
     open() {
+        if (!this.iframe.hasAttribute("src")) {
+            this.resetIframeToAssistant();
+        }
         this.visible = true;
         this.windowElement.dataset.visible = "true";
         this.syncButtonVisibility();
@@ -1276,6 +1282,7 @@ function buildOptionsFromScript() {
         windowTitle: getConfigValue("window-title", "FloatyJS"),
         windowThemeColor: getConfigValue("window-theme-color", ""),
         targetLink: getConfigValue("target-link", "/"),
+        loadOnOpen: getBooleanConfigValue("load-on-open", false),
         position: normalizePosition(getConfigValue("position", DEFAULT_POSITION)),
         dark: getBooleanConfigValue("dark", false),
         closeOnOutsideClick: getBooleanConfigValue("close-on-outside-click", true),
