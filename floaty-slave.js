@@ -76,7 +76,9 @@ class FloatySlaveController {
         this.pendingRequests = new Map();
         this.eventHandlers = new Map();
         this.boundHandleMessage = this.handleMessage.bind(this);
+        this.boundHandleEscape = this.handleEscape.bind(this);
         window.addEventListener("message", this.boundHandleMessage);
+        window.addEventListener("keydown", this.boundHandleEscape);
         this.signalReady();
     }
 
@@ -94,6 +96,23 @@ class FloatySlaveController {
                 payload: {
                     location: window.location.href,
                 },
+            }),
+            this.parentOrigin,
+        );
+    }
+
+    handleEscape(event) {
+        if (window.parent === window || this.parentOrigin === window.location.origin || this.parentOrigin === "*"
+            || event.key !== "Escape" || event.defaultPrevented || event.isComposing) {
+            return;
+        }
+
+        window.parent.postMessage(
+            createEnvelope({
+                source: "floaty-slave",
+                target: "floaty-main",
+                type: "event",
+                action: "window:dismiss",
             }),
             this.parentOrigin,
         );
@@ -212,6 +231,7 @@ class FloatySlaveController {
 
     destroy() {
         window.removeEventListener("message", this.boundHandleMessage);
+        window.removeEventListener("keydown", this.boundHandleEscape);
         this.pendingRequests.clear();
         this.eventHandlers.clear();
         delete window.FloatySlave;

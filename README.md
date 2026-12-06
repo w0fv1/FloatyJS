@@ -59,7 +59,9 @@ iframe 页面添加：
 <script type="module" src="./floaty-slave.js"></script>
 ```
 
-接入后，宿主页面会出现一个浮动按钮。点击按钮会打开 iframe 浮窗。
+接入后，宿主页面会出现一个浮动按钮。打开浮窗时，键盘焦点移到关闭按钮。通过关闭按钮或 Esc 关闭时，焦点回到浮动按钮。
+
+同源 iframe 支持在内容区按 Esc 关闭。跨域 iframe 需要加载上面的 `floaty-slave.js` 才能把关闭动作传给宿主。未接入脚本的跨域页面可以通过 Tab 或 Shift+Tab 返回宿主的关闭按钮。
 
 ## 宿主侧配置
 
@@ -72,6 +74,7 @@ iframe 页面添加：
 - `data-window-height`：浮窗高度
 - `data-window-title`：浮窗标题
 - `data-target-link`：iframe 地址
+- `data-load-on-open`：设为 `true` 时，首次打开浮窗才加载 iframe 页面
 - `data-position`：按钮位置，支持 `bottom-right`、`bottom-left`、`top-right`、`top-left`
 - `data-dark`：是否启用暗色浮窗
 - `data-close-on-outside-click`：点击外部是否关闭
