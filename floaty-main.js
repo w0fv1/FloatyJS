@@ -645,6 +645,7 @@ class FloatyMainController {
         this.boundToggle = this.toggle.bind(this);
         this.boundClose = this.close.bind(this);
         this.boundHandleIframeLoad = this.handleIframeLoad.bind(this);
+        this.boundHandleEscape = this.handleEscape.bind(this);
         this.boundHandleViewportChange = this.handleViewportChange.bind(this);
         this.initialize();
     }
@@ -687,6 +688,8 @@ class FloatyMainController {
         this.button = document.createElement("button");
         this.button.type = "button";
         this.button.className = "floaty-main-button-trigger";
+        this.button.setAttribute("aria-haspopup", "dialog");
+        this.button.setAttribute("aria-expanded", "false");
         const buttonIcon = createButtonIconElement(this.options.buttonIcon);
         if (buttonIcon) {
             this.button.appendChild(buttonIcon);
@@ -700,6 +703,8 @@ class FloatyMainController {
 
         this.windowElement = document.createElement("div");
         this.windowElement.className = "floaty-main-window";
+        this.windowElement.setAttribute("role", "dialog");
+        this.windowElement.setAttribute("aria-label", this.options.windowTitle);
         this.windowElement.dataset.position = this.options.position;
         this.windowElement.dataset.visible = "false";
 
@@ -734,6 +739,7 @@ class FloatyMainController {
     attachEvents() {
         this.button.addEventListener("click", this.boundToggle);
         this.closeButton.addEventListener("click", this.boundClose);
+        this.windowElement.addEventListener("keydown", this.boundHandleEscape);
         this.iframe.addEventListener("load", this.boundHandleIframeLoad);
         window.addEventListener("message", this.boundHandleMessage);
         window.addEventListener("resize", this.boundHandleViewportChange);
@@ -751,6 +757,9 @@ class FloatyMainController {
     detachEvents() {
         this.button.removeEventListener("click", this.boundToggle);
         this.closeButton.removeEventListener("click", this.boundClose);
+        this.windowElement.removeEventListener("keydown", this.boundHandleEscape);
+        this.iframeKeyboardDocument?.removeEventListener("keydown", this.boundHandleEscape);
+        this.iframeKeyboardDocument = null;
         this.iframe.removeEventListener("load", this.boundHandleIframeLoad);
         window.removeEventListener("message", this.boundHandleMessage);
         window.removeEventListener("resize", this.boundHandleViewportChange);
@@ -809,7 +818,9 @@ class FloatyMainController {
         if (!this.buttonContainer) {
             return;
         }
-        this.buttonContainer.dataset.hidden = this.visible ? "true" : "false";
+        this.buttonContainer.dataset.hidden = String(this.visible);
+        this.buttonContainer.inert = this.visible;
+        this.button.setAttribute("aria-expanded", String(this.visible));
     }
 
     getAllowedIframePathname() {
@@ -884,12 +895,24 @@ class FloatyMainController {
     }
 
     handleIframeLoad() {
+        this.iframeKeyboardDocument?.removeEventListener("keydown", this.boundHandleEscape);
+        this.iframeKeyboardDocument = this.iframe.contentDocument;
+        this.iframeKeyboardDocument?.addEventListener("keydown", this.boundHandleEscape);
         this.iframeReady = false;
         const currentLocationHref = this.getIframeLocationHref();
         if (this.shouldProxyIframeNavigation(currentLocationHref)) {
             this.resetIframeToAssistant();
             this.proxyNavigationToHost(currentLocationHref);
         }
+    }
+
+    handleEscape(event) {
+        if (!this.visible || event.key !== "Escape" || event.defaultPrevented || event.isComposing) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        this.close();
     }
 
     handlePointerMove(event) {
@@ -955,6 +978,11 @@ class FloatyMainController {
         }
 
         if (!isFloatyEnvelope(event.data)) {
+            return;
+        }
+
+        if (event.data.type === "event" && event.data.action === "window:dismiss") {
+            if (document.activeElement === this.iframe) this.close();
             return;
         }
 
@@ -1192,6 +1220,7 @@ class FloatyMainController {
     }
 
     open() {
+        const wasVisible = this.visible;
         if (!this.iframe.hasAttribute("src")) {
             this.resetIframeToAssistant();
         }
@@ -1199,14 +1228,21 @@ class FloatyMainController {
         this.windowElement.dataset.visible = "true";
         this.syncButtonVisibility();
         this.updateViewportMetrics();
+        if (!wasVisible) {
+            this.closeButton.focus({ preventScroll: true });
+        }
         this.syncPageText();
         return true;
     }
 
     close() {
+        const restoreFocus = this.visible && this.windowElement.contains(document.activeElement);
         this.visible = false;
         this.windowElement.dataset.visible = "false";
         this.syncButtonVisibility();
+        if (restoreFocus) {
+            this.button.focus({ preventScroll: true });
+        }
         return false;
     }
 
