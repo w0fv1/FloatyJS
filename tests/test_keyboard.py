@@ -22,6 +22,7 @@ class FixtureHandler(SimpleHTTPRequestHandler):
                 <button>Background</button>
                 <script type="module" src="/floaty-main.js"
                     data-load-on-open="true"
+                    data-button-icon="{'💬' if 'icon' in params else ''}"
                     data-target-link="http://127.0.0.1:{target_port}/frame?bridge={bridge}"
                     data-button-text="Support"
                     data-window-title="Support assistant"></script>
@@ -80,6 +81,26 @@ class FloatyKeyboardTest(TestCase):
         self.trigger.press("Space")
         self.close.press("Enter")
         expect(self.trigger).to_be_focused()
+
+    def test_launcher_end_caps(self):
+        origin = f"http://127.0.0.1:{self.servers[0].server_port}"
+        for viewport in (390, 1280):
+            self.page.set_viewport_size({"width": viewport, "height": 900})
+            for has_icon in (True, False):
+                with self.subTest(viewport=viewport, has_icon=has_icon):
+                    url = f"{origin}/host?target={self.servers[0].server_port}&bridge=0"
+                    self.page.goto(url + ("&icon=1" if has_icon else ""))
+                    button = self.page.get_by_role("button", name="Support", exact=True)
+                    outer = button.bounding_box()
+                    label = button.locator(".floaty-main-button-label").bounding_box()
+                    start = label["x"] - outer["x"]
+                    end = outer["width"] - start - label["width"]
+                    if has_icon:
+                        icon = button.locator(".floaty-main-button-icon").bounding_box()
+                        center = icon["x"] - outer["x"] + icon["width"] / 2
+                        self.assertAlmostEqual(center, outer["height"] / 2, delta=0.5)
+                    else:
+                        self.assertAlmostEqual(start, end, delta=0.5)
 
     def test_same_origin_frame_escape_restores_focus(self):
         self.open()
